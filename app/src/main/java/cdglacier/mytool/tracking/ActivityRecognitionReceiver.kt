@@ -18,11 +18,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/**
- * ActivityRecognition の遷移通知を受けてトラッキングモードを切替える。
- * MOVING 系（IN_VEHICLE / ON_BICYCLE / RUNNING / WALKING）の ENTER で MOVING に、
- * STILL の ENTER で STATIONARY に切り替える。
- */
 class ActivityRecognitionReceiver : BroadcastReceiver() {
 
     @EntryPoint

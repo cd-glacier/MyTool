@@ -12,10 +12,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-/**
- * 位置更新受信時の共通処理（DB 保存 + 距離ベースのモード切替判定）。
- * BroadcastReceiver と ForegroundService から共用する。
- */
+/** BroadcastReceiver と ForegroundService の双方から呼ばれる共通処理。 */
 suspend fun handleLocationUpdate(
     context: Context,
     location: Location,

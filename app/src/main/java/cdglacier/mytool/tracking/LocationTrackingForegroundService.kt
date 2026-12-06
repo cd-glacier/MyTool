@@ -30,10 +30,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/**
- * 高精度（MOVING）モード中のみ常駐する ForegroundService。
- * FusedLocationProviderClient へ LocationCallback で直接登録する。
- */
 @AndroidEntryPoint
 class LocationTrackingForegroundService : Service() {
 

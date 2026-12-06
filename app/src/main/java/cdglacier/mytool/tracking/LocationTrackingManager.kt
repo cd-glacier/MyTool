@@ -20,14 +20,6 @@ import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * バックグラウンド位置情報トラッキングの開始/停止/精度切替を担当する。
- *
- * - STATIONARY: PendingIntent + BroadcastReceiver 方式で 60 秒間隔の BALANCED 取得
- * - MOVING: ForegroundService + LocationCallback 方式で 60 秒間隔の HIGH_ACCURACY (GPS) 取得
- *
- * あわせて ActivityRecognition の遷移検知を購読し、距離ベース判定と OR でモード切替を行う。
- */
 @Singleton
 class LocationTrackingManager @Inject constructor(
     @ApplicationContext private val context: Context,
