@@ -19,11 +19,56 @@ val Context.trackingDataStore: DataStore<Preferences> by preferencesDataStore(na
 
 enum class TrackingMode { STATIONARY, MOVING }
 
+enum class TrackingModeChangeReason {
+    ACTIVITY_RECOGNITION,
+    DISTANCE,
+    STATIONARY_TIMEOUT,
+    MANUAL_START,
+    MANUAL_STOP,
+    BOOT,
+}
+
+data class TrackingModeChange(
+    val timestamp: Long,
+    val mode: TrackingMode?,
+    val reason: TrackingModeChangeReason,
+    val activityType: Int? = null,
+)
+
+internal const val MAX_MODE_CHANGE_HISTORY = 50
+
+internal fun encodeModeChangeHistory(changes: List<TrackingModeChange>): String =
+    changes.takeLast(MAX_MODE_CHANGE_HISTORY).joinToString("\n") { change ->
+        listOf(
+            change.timestamp.toString(),
+            change.mode?.name ?: "",
+            change.reason.name,
+            change.activityType?.toString() ?: "",
+        ).joinToString("|")
+    }
+
+internal fun decodeModeChangeHistory(encoded: String?): List<TrackingModeChange> {
+    if (encoded.isNullOrEmpty()) return emptyList()
+    return encoded.lines().mapNotNull { line ->
+        runCatching {
+            val parts = line.split("|")
+            TrackingModeChange(
+                timestamp = parts[0].toLong(),
+                mode = parts[1].takeIf { it.isNotEmpty() }?.let { TrackingMode.valueOf(it) },
+                reason = TrackingModeChangeReason.valueOf(parts[2]),
+                activityType = parts.getOrNull(3)?.takeIf { it.isNotEmpty() }?.toInt(),
+            )
+        }.getOrNull()
+    }.takeLast(MAX_MODE_CHANGE_HISTORY)
+}
+
 interface TrackingStateRepository {
     val trackingEnabled: Flow<Boolean>
     val mode: Flow<TrackingMode>
+    val modeChangeHistory: Flow<List<TrackingModeChange>>
     suspend fun setTrackingEnabled(enabled: Boolean)
     suspend fun setMode(mode: TrackingMode)
+    suspend fun recordModeChange(change: TrackingModeChange)
     suspend fun getLastSignificantMoveAt(): Long
     suspend fun setLastSignificantMoveAt(epochMillis: Long)
 }
@@ -36,6 +81,7 @@ class TrackingStateRepositoryImpl @Inject constructor(
     private val ENABLED_KEY = booleanPreferencesKey("tracking_enabled")
     private val MODE_KEY = stringPreferencesKey("tracking_mode")
     private val LAST_MOVE_KEY = longPreferencesKey("last_significant_move_at")
+    private val MODE_CHANGE_HISTORY_KEY = stringPreferencesKey("mode_change_history")
 
     override val trackingEnabled: Flow<Boolean> =
         context.trackingDataStore.data.map { it[ENABLED_KEY] ?: false }
@@ -50,8 +96,18 @@ class TrackingStateRepositoryImpl @Inject constructor(
         context.trackingDataStore.edit { it[ENABLED_KEY] = enabled }
     }
 
+    override val modeChangeHistory: Flow<List<TrackingModeChange>> =
+        context.trackingDataStore.data.map { decodeModeChangeHistory(it[MODE_CHANGE_HISTORY_KEY]) }
+
     override suspend fun setMode(mode: TrackingMode) {
         context.trackingDataStore.edit { it[MODE_KEY] = mode.name }
+    }
+
+    override suspend fun recordModeChange(change: TrackingModeChange) {
+        context.trackingDataStore.edit { prefs ->
+            val history = decodeModeChangeHistory(prefs[MODE_CHANGE_HISTORY_KEY]) + change
+            prefs[MODE_CHANGE_HISTORY_KEY] = encodeModeChangeHistory(history)
+        }
     }
 
     override suspend fun getLastSignificantMoveAt(): Long =

@@ -6,6 +6,7 @@ import android.os.BatteryManager
 import cdglacier.mytool.data.db.LocationRecordEntity
 import cdglacier.mytool.data.repository.LocationRecordRepository
 import cdglacier.mytool.data.repository.TrackingMode
+import cdglacier.mytool.data.repository.TrackingModeChangeReason
 import cdglacier.mytool.data.repository.TrackingStateRepository
 import kotlinx.coroutines.flow.first
 import java.time.Instant
@@ -55,13 +56,13 @@ suspend fun handleLocationUpdate(
             if (distanceToLatest != null &&
                 distanceToLatest >= LocationTrackingManager.MOVE_THRESHOLD_METERS
             ) {
-                trackingManager.switchMode(TrackingMode.MOVING)
+                trackingManager.switchMode(TrackingMode.MOVING, TrackingModeChangeReason.DISTANCE)
             }
         }
         TrackingMode.MOVING -> {
             val lastMoveAt = trackingStateRepository.getLastSignificantMoveAt()
             if (now - lastMoveAt >= LocationTrackingManager.STATIONARY_TIMEOUT_MS) {
-                trackingManager.switchMode(TrackingMode.STATIONARY)
+                trackingManager.switchMode(TrackingMode.STATIONARY, TrackingModeChangeReason.STATIONARY_TIMEOUT)
             }
         }
     }

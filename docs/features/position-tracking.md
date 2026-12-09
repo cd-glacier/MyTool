@@ -18,6 +18,7 @@
 - 日付切替時に自動で `AutoExportPositionTrackingIfNeededUseCase` を呼び、
   必要なら `# PositionTracking` セクションを書き出す（スナックバーで件数通知）。
 - 権限状態（fine / background）の表示と要求導線。
+- モード切替履歴（直近5件）の表示。切替理由（AR活動種別 / 距離判定 / 静止タイムアウト / 手動開始・停止 / 再起動）を区別できる。履歴は DataStore（`tracking_prefs`）に直近50件まで保持し、`Log.d`（タグ `PositionTracking`）にも同じ内容を出す。
 
 ## 構成要素
 
@@ -35,7 +36,7 @@
 | Domain | `domain/usecase/PositionTrackingParser.kt` | `# PositionTracking` セクションのパース |
 | Data | `data/repository/LocationRecordRepository.kt` | 現地記録の DB |
 | Data | `data/repository/JournalLocationRepository.kt` | ジャーナル由来レコードの DB |
-| Data | `data/repository/TrackingStateRepository.kt` | トラッキング ON/OFF、モード |
+| Data | `data/repository/TrackingStateRepository.kt` | トラッキング ON/OFF、モード、モード切替履歴 |
 | Data | `data/repository/LocationPermissionRepository.kt` | 位置権限状態 |
 
 ## トラッキングモード

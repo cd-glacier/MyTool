@@ -189,6 +189,45 @@ fun PositionTrackingScreen(
                 }
             }
 
+            GlacierSectionCard(title = "MODE_HISTORY") {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    if (uiState.modeChanges.isEmpty()) {
+                        Text(
+                            text = "NO_HISTORY",
+                            color = GlacierMuted,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 11.sp,
+                        )
+                    } else {
+                        uiState.modeChanges.forEach { change ->
+                            Row(modifier = Modifier.fillMaxWidth()) {
+                                Text(
+                                    text = change.timeLabel,
+                                    color = GlacierMuted,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 11.sp,
+                                )
+                                Spacer(modifier = Modifier.size(8.dp))
+                                Text(
+                                    text = change.modeLabel,
+                                    color = GlacierOnSurface,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 11.sp,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Text(
+                                    text = change.reasonLabel,
+                                    color = GlacierMuted,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 11.sp,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             DateNavRow(
                 dateText = uiState.date.format(DateTimeFormatter.ISO_LOCAL_DATE),
                 recordCount = uiState.points.size,

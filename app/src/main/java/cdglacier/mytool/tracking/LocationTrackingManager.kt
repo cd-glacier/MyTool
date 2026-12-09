@@ -6,8 +6,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.util.Log
 import androidx.core.content.ContextCompat
 import cdglacier.mytool.data.repository.TrackingMode
+import cdglacier.mytool.data.repository.TrackingModeChange
+import cdglacier.mytool.data.repository.TrackingModeChangeReason
 import cdglacier.mytool.data.repository.TrackingStateRepository
 import com.google.android.gms.location.ActivityRecognition
 import com.google.android.gms.location.ActivityTransition
@@ -29,10 +32,14 @@ class LocationTrackingManager @Inject constructor(
     private val locationClient by lazy { LocationServices.getFusedLocationProviderClient(context) }
     private val activityClient by lazy { ActivityRecognition.getClient(context) }
 
-    suspend fun start(mode: TrackingMode = TrackingMode.STATIONARY) {
+    suspend fun start(
+        mode: TrackingMode = TrackingMode.STATIONARY,
+        reason: TrackingModeChangeReason = TrackingModeChangeReason.MANUAL_START,
+    ) {
         if (!hasLocationPermission()) return
         trackingStateRepository.setTrackingEnabled(true)
         trackingStateRepository.setMode(mode)
+        recordModeChange(mode, reason)
         trackingStateRepository.setLastSignificantMoveAt(System.currentTimeMillis())
         applyMode(mode)
         registerActivityRecognition()
@@ -40,18 +47,39 @@ class LocationTrackingManager @Inject constructor(
 
     suspend fun stop() {
         trackingStateRepository.setTrackingEnabled(false)
+        recordModeChange(null, TrackingModeChangeReason.MANUAL_STOP)
         locationClient.removeLocationUpdates(buildLocationPendingIntent())
         LocationTrackingForegroundService.stop(context)
         unregisterActivityRecognition()
     }
 
     /** Receiver からモード切替を行う。前回と同じなら何もしない。 */
-    suspend fun switchMode(newMode: TrackingMode) {
+    suspend fun switchMode(
+        newMode: TrackingMode,
+        reason: TrackingModeChangeReason,
+        activityType: Int? = null,
+    ) {
         if (trackingStateRepository.mode.first() == newMode) return
         trackingStateRepository.setMode(newMode)
+        recordModeChange(newMode, reason, activityType)
         if (trackingStateRepository.trackingEnabled.first()) {
             applyMode(newMode)
         }
+    }
+
+    private suspend fun recordModeChange(
+        mode: TrackingMode?,
+        reason: TrackingModeChangeReason,
+        activityType: Int? = null,
+    ) {
+        val change = TrackingModeChange(
+            timestamp = System.currentTimeMillis(),
+            mode = mode,
+            reason = reason,
+            activityType = activityType,
+        )
+        Log.d(TAG, "modeChange: mode=${mode?.name ?: "OFF"} reason=$reason activityType=$activityType")
+        trackingStateRepository.recordModeChange(change)
     }
 
     @Suppress("MissingPermission")
@@ -135,6 +163,7 @@ class LocationTrackingManager @Inject constructor(
         ) == PackageManager.PERMISSION_GRANTED
 
     companion object {
+        private const val TAG = "PositionTracking"
         private const val LOCATION_REQUEST_CODE = 1001
         private const val ACTIVITY_REQUEST_CODE = 1002
         const val STATIONARY_INTERVAL_MS = 60_000L

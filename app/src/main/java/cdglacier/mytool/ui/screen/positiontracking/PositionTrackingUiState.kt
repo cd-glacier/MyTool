@@ -17,6 +17,7 @@ data class PositionTrackingUiState(
     val isExporting: Boolean = false,
     val lastExportedAt: Long? = null,
     val snackbarMessage: String? = null,
+    val modeChanges: List<ModeChangeUiModel> = emptyList(),
 ) {
     val permissionsReady: Boolean
         get() = foregroundLocationGranted && backgroundLocationGranted
@@ -35,3 +36,9 @@ data class PositionTrackingUiState(
             else -> "省電力 / 60秒間隔"
         }
 }
+
+data class ModeChangeUiModel(
+    val timeLabel: String,
+    val modeLabel: String,
+    val reasonLabel: String,
+)

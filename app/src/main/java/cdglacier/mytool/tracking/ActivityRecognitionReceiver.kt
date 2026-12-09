@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import cdglacier.mytool.data.repository.TrackingMode
+import cdglacier.mytool.data.repository.TrackingModeChangeReason
 import cdglacier.mytool.data.repository.TrackingStateRepository
 import com.google.android.gms.location.ActivityTransition
 import com.google.android.gms.location.ActivityTransitionResult
@@ -45,8 +46,16 @@ class ActivityRecognitionReceiver : BroadcastReceiver() {
                     DetectedActivity.IN_VEHICLE,
                     DetectedActivity.ON_BICYCLE,
                     DetectedActivity.RUNNING,
-                    DetectedActivity.WALKING -> deps.trackingManager().switchMode(TrackingMode.MOVING)
-                    DetectedActivity.STILL -> deps.trackingManager().switchMode(TrackingMode.STATIONARY)
+                    DetectedActivity.WALKING -> deps.trackingManager().switchMode(
+                        TrackingMode.MOVING,
+                        TrackingModeChangeReason.ACTIVITY_RECOGNITION,
+                        latestTarget.activityType,
+                    )
+                    DetectedActivity.STILL -> deps.trackingManager().switchMode(
+                        TrackingMode.STATIONARY,
+                        TrackingModeChangeReason.ACTIVITY_RECOGNITION,
+                        latestTarget.activityType,
+                    )
                 }
             } finally {
                 pending.finish()
