@@ -18,7 +18,7 @@
 - 日付切替時に自動で `AutoExportPositionTrackingIfNeededUseCase` を呼び、
   必要なら `# PositionTracking` セクションを書き出す（スナックバーで件数通知）。
 - 権限状態（fine / background）の表示と要求導線。
-- モード切替履歴（直近5件）の表示。切替理由（AR活動種別 / 距離判定 / 静止タイムアウト / 手動開始・停止 / 再起動）を区別できる。履歴は DataStore（`tracking_prefs`）に直近50件まで保持し、`Log.d`（タグ `PositionTracking`）にも同じ内容を出す。
+- モード切替履歴（直近8件）の表示。切替理由（AR活動種別 / 距離判定 / 静止タイムアウト / 手動開始・停止 / 再起動）に加え、AR切り分け用の診断記録（ARイベント受信・AR購読登録の成功/失敗）も残す。診断記録は同種・同内容が10分以内に連続した場合は抑止する。画面表示時にもトラッキングONならAR購読を再登録する。履歴は DataStore（`tracking_prefs`）に直近50件まで保持し、`Log.d`（タグ `PositionTracking`）にも同じ内容を出す。
 
 ## 構成要素
 

@@ -19,7 +19,11 @@ import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -29,6 +33,7 @@ class LocationTrackingManager @Inject constructor(
     private val trackingStateRepository: TrackingStateRepository,
 ) {
 
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val locationClient by lazy { LocationServices.getFusedLocationProviderClient(context) }
     private val activityClient by lazy { ActivityRecognition.getClient(context) }
 
@@ -59,7 +64,12 @@ class LocationTrackingManager @Inject constructor(
         reason: TrackingModeChangeReason,
         activityType: Int? = null,
     ) {
-        if (trackingStateRepository.mode.first() == newMode) return
+        if (trackingStateRepository.mode.first() == newMode) {
+            if (reason == TrackingModeChangeReason.ACTIVITY_RECOGNITION) {
+                recordDiagnostic(newMode, TrackingModeChangeReason.AR_EVENT, activityType)
+            }
+            return
+        }
         trackingStateRepository.setMode(newMode)
         recordModeChange(newMode, reason, activityType)
         if (trackingStateRepository.trackingEnabled.first()) {
@@ -67,18 +77,55 @@ class LocationTrackingManager @Inject constructor(
         }
     }
 
+    suspend fun ensureActivityRecognitionRegistered() {
+        if (trackingStateRepository.trackingEnabled.first()) {
+            registerActivityRecognition()
+        }
+    }
+
+    suspend fun recordActivityRecognitionEvent(activityType: Int) {
+        val mode = if (trackingStateRepository.trackingEnabled.first()) {
+            trackingStateRepository.mode.first()
+        } else {
+            null
+        }
+        recordDiagnostic(mode, TrackingModeChangeReason.AR_EVENT, activityType)
+    }
+
+    private suspend fun recordDiagnostic(
+        mode: TrackingMode?,
+        reason: TrackingModeChangeReason,
+        activityType: Int? = null,
+        detail: String? = null,
+    ) {
+        val last = trackingStateRepository.modeChangeHistory.first().lastOrNull()
+        val now = System.currentTimeMillis()
+        if (last != null && last.reason == reason && last.activityType == activityType &&
+            last.detail == detail && now - last.timestamp < DIAGNOSTIC_DEDUPE_MS
+        ) {
+            return
+        }
+        recordModeChange(mode, reason, activityType, detail)
+    }
+
     private suspend fun recordModeChange(
         mode: TrackingMode?,
         reason: TrackingModeChangeReason,
         activityType: Int? = null,
+        detail: String? = null,
     ) {
         val change = TrackingModeChange(
             timestamp = System.currentTimeMillis(),
             mode = mode,
             reason = reason,
             activityType = activityType,
+            detail = detail,
         )
-        Log.d(TAG, "modeChange: mode=${mode?.name ?: "OFF"} reason=$reason activityType=$activityType")
+        Log.d(
+            TAG,
+            "modeChange: mode=${mode?.name ?: "OFF"} reason=$reason " +
+                "activityType=$activityType detail=$detail",
+        )
         trackingStateRepository.recordModeChange(change)
     }
 
@@ -104,8 +151,15 @@ class LocationTrackingManager @Inject constructor(
     }
 
     @Suppress("MissingPermission")
-    private fun registerActivityRecognition() {
-        if (!hasActivityRecognitionPermission()) return
+    private suspend fun registerActivityRecognition() {
+        if (!hasActivityRecognitionPermission()) {
+            recordDiagnostic(
+                trackingStateRepository.mode.first(),
+                TrackingModeChangeReason.AR_REGISTER_FAILED,
+                detail = "ACTIVITY_RECOGNITION未許可",
+            )
+            return
+        }
         val transitions = buildList {
             ActivityRecognitionReceiver.MOVING_ACTIVITIES.forEach { type ->
                 add(
@@ -124,6 +178,23 @@ class LocationTrackingManager @Inject constructor(
         }
         val request = ActivityTransitionRequest(transitions)
         activityClient.requestActivityTransitionUpdates(request, buildActivityPendingIntent())
+            .addOnSuccessListener {
+                scope.launch {
+                    recordDiagnostic(
+                        trackingStateRepository.mode.first(),
+                        TrackingModeChangeReason.AR_REGISTERED,
+                    )
+                }
+            }
+            .addOnFailureListener { e ->
+                scope.launch {
+                    recordDiagnostic(
+                        trackingStateRepository.mode.first(),
+                        TrackingModeChangeReason.AR_REGISTER_FAILED,
+                        detail = "${e.javaClass.simpleName}: ${e.message}",
+                    )
+                }
+            }
     }
 
     private fun unregisterActivityRecognition() {
@@ -171,5 +242,6 @@ class LocationTrackingManager @Inject constructor(
         const val MOVE_THRESHOLD_METERS = 100.0
         const val SAME_LOCATION_THRESHOLD_METERS = 10.0
         const val STATIONARY_TIMEOUT_MS = 5 * 60 * 1000L
+        private const val DIAGNOSTIC_DEDUPE_MS = 10 * 60 * 1000L
     }
 }

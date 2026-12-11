@@ -26,6 +26,9 @@ enum class TrackingModeChangeReason {
     MANUAL_START,
     MANUAL_STOP,
     BOOT,
+    AR_EVENT,
+    AR_REGISTERED,
+    AR_REGISTER_FAILED,
 }
 
 data class TrackingModeChange(
@@ -33,9 +36,11 @@ data class TrackingModeChange(
     val mode: TrackingMode?,
     val reason: TrackingModeChangeReason,
     val activityType: Int? = null,
+    val detail: String? = null,
 )
 
 internal const val MAX_MODE_CHANGE_HISTORY = 50
+private const val MAX_DETAIL_LENGTH = 80
 
 internal fun encodeModeChangeHistory(changes: List<TrackingModeChange>): String =
     changes.takeLast(MAX_MODE_CHANGE_HISTORY).joinToString("\n") { change ->
@@ -44,6 +49,7 @@ internal fun encodeModeChangeHistory(changes: List<TrackingModeChange>): String 
             change.mode?.name ?: "",
             change.reason.name,
             change.activityType?.toString() ?: "",
+            change.detail?.replace(Regex("[|\\r\\n]"), " ")?.take(MAX_DETAIL_LENGTH) ?: "",
         ).joinToString("|")
     }
 
@@ -57,6 +63,7 @@ internal fun decodeModeChangeHistory(encoded: String?): List<TrackingModeChange>
                 mode = parts[1].takeIf { it.isNotEmpty() }?.let { TrackingMode.valueOf(it) },
                 reason = TrackingModeChangeReason.valueOf(parts[2]),
                 activityType = parts.getOrNull(3)?.takeIf { it.isNotEmpty() }?.toInt(),
+                detail = parts.getOrNull(4)?.takeIf { it.isNotEmpty() },
             )
         }.getOrNull()
     }.takeLast(MAX_MODE_CHANGE_HISTORY)

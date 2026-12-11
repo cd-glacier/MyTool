@@ -38,10 +38,19 @@ class ActivityRecognitionReceiver : BroadcastReceiver() {
         val pending = goAsync()
         scope.launch {
             try {
-                if (!deps.trackingStateRepository().trackingEnabled.first()) return@launch
                 val latestTarget = result.transitionEvents
                     .lastOrNull { it.transitionType == ActivityTransition.ACTIVITY_TRANSITION_ENTER }
-                    ?: return@launch
+                if (latestTarget == null) {
+                    result.transitionEvents.lastOrNull()?.let {
+                        deps.trackingManager().recordActivityRecognitionEvent(it.activityType)
+                    }
+                    return@launch
+                }
+                if (!deps.trackingStateRepository().trackingEnabled.first()) {
+                    deps.trackingManager()
+                        .recordActivityRecognitionEvent(latestTarget.activityType)
+                    return@launch
+                }
                 when (latestTarget.activityType) {
                     DetectedActivity.IN_VEHICLE,
                     DetectedActivity.ON_BICYCLE,
@@ -56,6 +65,8 @@ class ActivityRecognitionReceiver : BroadcastReceiver() {
                         TrackingModeChangeReason.ACTIVITY_RECOGNITION,
                         latestTarget.activityType,
                     )
+                    else -> deps.trackingManager()
+                        .recordActivityRecognitionEvent(latestTarget.activityType)
                 }
             } finally {
                 pending.finish()

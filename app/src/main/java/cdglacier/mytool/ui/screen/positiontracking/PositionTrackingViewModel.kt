@@ -11,6 +11,7 @@ import cdglacier.mytool.data.repository.TrackingModeChange
 import cdglacier.mytool.data.repository.TrackingModeChangeReason
 import cdglacier.mytool.data.repository.TrackingStateRepository
 import cdglacier.mytool.domain.usecase.AutoExportPositionTrackingIfNeededUseCase
+import cdglacier.mytool.domain.usecase.EnsureActivityRecognitionRegisteredUseCase
 import cdglacier.mytool.domain.usecase.ObserveLocationRecordsByDateUseCase
 import cdglacier.mytool.domain.usecase.ScanJournalLocationsUseCase
 import cdglacier.mytool.domain.usecase.ToggleLocationTrackingUseCase
@@ -35,6 +36,7 @@ import javax.inject.Inject
 @HiltViewModel
 class PositionTrackingViewModel @Inject constructor(
     private val toggleLocationTrackingUseCase: ToggleLocationTrackingUseCase,
+    private val ensureActivityRecognitionRegisteredUseCase: EnsureActivityRecognitionRegisteredUseCase,
     private val observeLocationRecordsByDateUseCase: ObserveLocationRecordsByDateUseCase,
     private val autoExportPositionTrackingIfNeededUseCase: AutoExportPositionTrackingIfNeededUseCase,
     private val scanJournalLocationsUseCase: ScanJournalLocationsUseCase,
@@ -105,6 +107,10 @@ class PositionTrackingViewModel @Inject constructor(
     }
 
     fun refreshPermissions() = locationPermissionRepository.refresh()
+
+    fun ensureActivityRecognitionRegistered() {
+        viewModelScope.launch { ensureActivityRecognitionRegisteredUseCase() }
+    }
 
     fun autoExportIfNeeded() {
         val state = _uiState.value
@@ -183,7 +189,7 @@ class PositionTrackingViewModel @Inject constructor(
 
     companion object {
         private const val DATE_CHECK_INTERVAL_MS = 60_000L
-        private const val MODE_CHANGE_DISPLAY_COUNT = 5
+        private const val MODE_CHANGE_DISPLAY_COUNT = 8
     }
 
     private fun TrackingModeChange.toUiModel() = ModeChangeUiModel(
@@ -199,6 +205,10 @@ class PositionTrackingViewModel @Inject constructor(
             TrackingModeChangeReason.MANUAL_START -> "手動開始"
             TrackingModeChangeReason.MANUAL_STOP -> "手動停止"
             TrackingModeChangeReason.BOOT -> "再起動"
+            TrackingModeChangeReason.AR_EVENT -> "AR受信(${activityTypeLabel(activityType)})"
+            TrackingModeChangeReason.AR_REGISTERED -> "AR登録OK"
+            TrackingModeChangeReason.AR_REGISTER_FAILED ->
+                "AR登録失敗${detail?.let { "($it)" } ?: ""}"
         },
     )
 

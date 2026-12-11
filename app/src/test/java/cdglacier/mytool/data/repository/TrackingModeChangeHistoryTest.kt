@@ -39,6 +39,26 @@ class TrackingModeChangeHistoryTest {
     }
 
     @Test
+    fun encodeDecode_roundTripsDetailAndSanitizes() {
+        val changes = listOf(
+            TrackingModeChange(
+                timestamp = 1_700_000_000_000L,
+                mode = TrackingMode.STATIONARY,
+                reason = TrackingModeChangeReason.AR_REGISTER_FAILED,
+                detail = "ApiException: 7|bad\nline",
+            ),
+        )
+        val decoded = decodeModeChangeHistory(encodeModeChangeHistory(changes))
+        assertEquals("ApiException: 7 bad line", decoded.single().detail)
+    }
+
+    @Test
+    fun decode_readsLegacyLinesWithoutDetail() {
+        val decoded = decodeModeChangeHistory("1700000000000|MOVING|DISTANCE|")
+        assertEquals(null, decoded.single().detail)
+    }
+
+    @Test
     fun decode_ignoresBrokenLines() {
         val encoded = "broken\n1700000000000|MOVING|DISTANCE|"
         val decoded = decodeModeChangeHistory(encoded)

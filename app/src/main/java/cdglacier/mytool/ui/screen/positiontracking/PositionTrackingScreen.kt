@@ -54,6 +54,7 @@ fun PositionTrackingRoute(
 
     LifecycleResumeEffect(Unit) {
         viewModel.refreshPermissions()
+        viewModel.ensureActivityRecognitionRegistered()
         viewModel.autoExportIfNeeded()
         onPauseOrDispose { }
     }
