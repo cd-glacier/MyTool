@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -52,6 +54,7 @@ fun PositionTrackingRoute(
 
     LifecycleResumeEffect(Unit) {
         viewModel.refreshPermissions()
+        viewModel.ensureActivityRecognitionRegistered()
         viewModel.autoExportIfNeeded()
         onPauseOrDispose { }
     }
@@ -89,7 +92,8 @@ fun PositionTrackingScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(start = 16.dp, end = 16.dp, top = 16.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             GlacierSectionCard(title = "BG_TRACKING") {
@@ -189,6 +193,45 @@ fun PositionTrackingScreen(
                 }
             }
 
+            GlacierSectionCard(title = "MODE_HISTORY") {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    if (uiState.modeChanges.isEmpty()) {
+                        Text(
+                            text = "NO_HISTORY",
+                            color = GlacierMuted,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 11.sp,
+                        )
+                    } else {
+                        uiState.modeChanges.forEach { change ->
+                            Row(modifier = Modifier.fillMaxWidth()) {
+                                Text(
+                                    text = change.timeLabel,
+                                    color = GlacierMuted,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 11.sp,
+                                )
+                                Spacer(modifier = Modifier.size(8.dp))
+                                Text(
+                                    text = change.modeLabel,
+                                    color = GlacierOnSurface,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 11.sp,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Text(
+                                    text = change.reasonLabel,
+                                    color = GlacierMuted,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 11.sp,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             DateNavRow(
                 dateText = uiState.date.format(DateTimeFormatter.ISO_LOCAL_DATE),
                 recordCount = uiState.points.size,
@@ -199,7 +242,7 @@ fun PositionTrackingScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f)
+                    .height(320.dp)
                     .background(GlacierSurface),
             ) {
                 if (uiState.points.isEmpty()) {

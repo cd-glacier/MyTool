@@ -24,6 +24,7 @@ app/src/main/java/cdglacier/mytool/
 │   └── usecase/                  -- ユースケース
 ├── data/
 │   └── repository/               -- Repositoryインターフェースと実装
+├── tracking/                     -- Service / BroadcastReceiver 等のバックグラウンド処理（独自のライフサイクル）
 ├── widget/                       -- Glance AppWidget関連（独自のライフサイクル）
 └── navigation/                   -- Route定義
 ```
@@ -175,6 +176,13 @@ class ObsidianRepositoryImpl(
 - Widget関連コードは `widget/` パッケージに配置する
 - GlanceはScreen/ViewModelパターンの対象外（独自のライフサイクルを持つ）
 - WidgetからはRepositoryを直接利用してよい
+
+## Tracking（Service / BroadcastReceiver）
+
+- 位置情報トラッキングのような常駐・バックグラウンド処理は `tracking/` パッケージに配置する
+- ForegroundService・BroadcastReceiver は Screen/ViewModel パターンの対象外（独自のライフサイクルを持つ）
+- Receiver / Service からは Repository を Hilt `@EntryPoint` または `@AndroidEntryPoint` 経由で直接利用してよい
+- Receiver と Service の双方から呼ばれる共通処理は `tracking/` 内のトップレベル関数として切り出してよい
 
 ## 命名規則
 
