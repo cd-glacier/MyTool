@@ -55,6 +55,9 @@ data object LauncherHomeRoute : NavKey
 data object LauncherRecentAppsRoute : NavKey
 
 @Serializable
+data object LauncherInitialSearchRoute : NavKey
+
+@Serializable
 data class MoneyChartRoute(
     val section: String,
     val group: String? = null,

@@ -28,6 +28,7 @@ import cdglacier.mytool.navigation.HealthConnectRoute as HealthConnectNav
 import cdglacier.mytool.navigation.HomeRoute as HomeNav
 import cdglacier.mytool.navigation.HouseholdRoute as HouseholdNav
 import cdglacier.mytool.navigation.LauncherHomeRoute as LauncherHomeNav
+import cdglacier.mytool.navigation.LauncherInitialSearchRoute as LauncherInitialSearchNav
 import cdglacier.mytool.navigation.LauncherRecentAppsRoute as LauncherRecentAppsNav
 import cdglacier.mytool.navigation.HouseholdPointsRoute as HouseholdPointsNav
 import cdglacier.mytool.navigation.MoneyChartRoute as MoneyChartNav
@@ -47,6 +48,7 @@ import cdglacier.mytool.ui.screen.healthconnect.sleepstage.SleepStageChartRoute
 import cdglacier.mytool.ui.screen.home.HomeRoute
 import cdglacier.mytool.ui.screen.household.HouseholdRoute
 import cdglacier.mytool.ui.screen.launcher.home.LauncherHomeRoute
+import cdglacier.mytool.ui.screen.launcher.initial.InitialSearchRoute
 import cdglacier.mytool.ui.screen.launcher.recent.RecentAppsRoute
 import cdglacier.mytool.ui.screen.householdpoints.HouseholdPointsRoute
 import cdglacier.mytool.ui.screen.money.MoneyRoute
@@ -195,10 +197,14 @@ class MainActivity : ComponentActivity() {
                             entry<LauncherHomeNav> {
                                 LauncherHomeRoute(
                                     onNavigateToRecent = { backStack.add(LauncherRecentAppsNav) },
+                                    onNavigateToInitialSearch = { backStack.add(LauncherInitialSearchNav) },
                                 )
                             }
                             entry<LauncherRecentAppsNav> {
                                 RecentAppsRoute(onBack = { backStack.removeLastOrNull() })
+                            }
+                            entry<LauncherInitialSearchNav> {
+                                InitialSearchRoute(onBack = { backStack.removeLastOrNull() })
                             }
                         }
                     )

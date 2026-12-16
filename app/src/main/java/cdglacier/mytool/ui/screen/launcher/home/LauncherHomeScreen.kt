@@ -46,6 +46,7 @@ interface AppRepositoryEntryPoint {
 @Composable
 fun LauncherHomeRoute(
     onNavigateToRecent: () -> Unit,
+    onNavigateToInitialSearch: () -> Unit,
     viewModel: LauncherHomeViewModel = viewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -65,6 +66,7 @@ fun LauncherHomeRoute(
         onPickerSelect = viewModel::onPickerSelect,
         onPickerDismiss = viewModel::onPickerDismiss,
         onSwipeLeft = onNavigateToRecent,
+        onSwipeDown = onNavigateToInitialSearch,
     )
 }
 
@@ -79,6 +81,7 @@ fun LauncherHomeScreen(
     onPickerSelect: (String) -> Unit,
     onPickerDismiss: () -> Unit,
     onSwipeLeft: () -> Unit,
+    onSwipeDown: () -> Unit,
 ) {
     Box(
         modifier = Modifier
@@ -90,8 +93,10 @@ fun LauncherHomeScreen(
                     onDragStart = { totalDx = 0f; totalDy = 0f },
                     onDragEnd = {
                         val threshold = 120f
-                        if (abs(totalDx) > abs(totalDy) && -totalDx > threshold) {
-                            onSwipeLeft()
+                        if (abs(totalDx) > abs(totalDy)) {
+                            if (-totalDx > threshold) onSwipeLeft()
+                        } else {
+                            if (totalDy > threshold) onSwipeDown()
                         }
                     },
                     onDragCancel = {},
