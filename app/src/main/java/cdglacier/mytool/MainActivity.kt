@@ -27,6 +27,9 @@ import cdglacier.mytool.navigation.HealthChartRoute as HealthChartNav
 import cdglacier.mytool.navigation.HealthConnectRoute as HealthConnectNav
 import cdglacier.mytool.navigation.HomeRoute as HomeNav
 import cdglacier.mytool.navigation.HouseholdRoute as HouseholdNav
+import cdglacier.mytool.navigation.LauncherHomeRoute as LauncherHomeNav
+import cdglacier.mytool.navigation.LauncherInitialSearchRoute as LauncherInitialSearchNav
+import cdglacier.mytool.navigation.LauncherRecentAppsRoute as LauncherRecentAppsNav
 import cdglacier.mytool.navigation.HouseholdPointsRoute as HouseholdPointsNav
 import cdglacier.mytool.navigation.MoneyChartRoute as MoneyChartNav
 import cdglacier.mytool.navigation.MoneyRoute as MoneyNav
@@ -44,6 +47,9 @@ import cdglacier.mytool.ui.screen.healthconnect.chart.HealthChartRoute
 import cdglacier.mytool.ui.screen.healthconnect.sleepstage.SleepStageChartRoute
 import cdglacier.mytool.ui.screen.home.HomeRoute
 import cdglacier.mytool.ui.screen.household.HouseholdRoute
+import cdglacier.mytool.ui.screen.launcher.home.LauncherHomeRoute
+import cdglacier.mytool.ui.screen.launcher.initial.InitialSearchRoute
+import cdglacier.mytool.ui.screen.launcher.recent.RecentAppsRoute
 import cdglacier.mytool.ui.screen.householdpoints.HouseholdPointsRoute
 import cdglacier.mytool.ui.screen.money.MoneyRoute
 import cdglacier.mytool.ui.screen.money.chart.MoneyChartRoute
@@ -60,6 +66,7 @@ import dagger.hilt.android.AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
     private var pendingSharedUrl by mutableStateOf<String?>(null)
+    private var launchedAsHome by mutableStateOf(false)
 
     override fun onResume() {
         super.onResume()
@@ -70,10 +77,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         pendingSharedUrl = extractSharedUrl(intent)
+        launchedAsHome = intent?.hasCategory(Intent.CATEGORY_HOME) == true
         setContent {
             MyToolTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    val backStack = rememberNavBackStack(HomeNav)
+                    val initialRoute = if (launchedAsHome) LauncherHomeNav else HomeNav
+                    val backStack = rememberNavBackStack(initialRoute)
                     LaunchedEffect(pendingSharedUrl) {
                         val url = pendingSharedUrl ?: return@LaunchedEffect
                         backStack.add(RecipeNav(prefilledUrl = url))
@@ -184,6 +193,18 @@ class MainActivity : ComponentActivity() {
                             }
                             entry<DiaryNav> {
                                 DiaryRoute(onBack = { backStack.removeLastOrNull() })
+                            }
+                            entry<LauncherHomeNav> {
+                                LauncherHomeRoute(
+                                    onNavigateToRecent = { backStack.add(LauncherRecentAppsNav) },
+                                    onNavigateToInitialSearch = { backStack.add(LauncherInitialSearchNav) },
+                                )
+                            }
+                            entry<LauncherRecentAppsNav> {
+                                RecentAppsRoute(onBack = { backStack.removeLastOrNull() })
+                            }
+                            entry<LauncherInitialSearchNav> {
+                                InitialSearchRoute(onBack = { backStack.removeLastOrNull() })
                             }
                         }
                     )
