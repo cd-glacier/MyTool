@@ -49,6 +49,12 @@ data class QrStockerDetailRoute(val title: String) : NavKey
 data object DiaryRoute : NavKey
 
 @Serializable
+data object LauncherHomeRoute : NavKey
+
+@Serializable
+data object LauncherRecentAppsRoute : NavKey
+
+@Serializable
 data class MoneyChartRoute(
     val section: String,
     val group: String? = null,

@@ -2,6 +2,12 @@ package cdglacier.mytool.di
 
 import cdglacier.mytool.data.repository.AiRepository
 import cdglacier.mytool.data.repository.AiRepositoryImpl
+import cdglacier.mytool.data.repository.AppRepository
+import cdglacier.mytool.data.repository.AppRepositoryImpl
+import cdglacier.mytool.data.repository.AppUsageRepository
+import cdglacier.mytool.data.repository.AppUsageRepositoryImpl
+import cdglacier.mytool.data.repository.LauncherPreferencesRepository
+import cdglacier.mytool.data.repository.LauncherPreferencesRepositoryImpl
 import cdglacier.mytool.data.repository.AutoCopyJournalScheduler
 import cdglacier.mytool.data.repository.AutoCopyJournalSchedulerImpl
 import cdglacier.mytool.data.repository.CalendarPermissionRepository
@@ -141,4 +147,16 @@ abstract class AppModule {
     @Binds
     @Singleton
     abstract fun bindDiaryRepository(impl: DiaryRepositoryImpl): DiaryRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindAppRepository(impl: AppRepositoryImpl): AppRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindAppUsageRepository(impl: AppUsageRepositoryImpl): AppUsageRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindLauncherPreferencesRepository(impl: LauncherPreferencesRepositoryImpl): LauncherPreferencesRepository
 }
