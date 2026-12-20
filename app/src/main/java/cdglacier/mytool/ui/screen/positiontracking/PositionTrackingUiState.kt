@@ -17,6 +17,7 @@ data class PositionTrackingUiState(
     val isExporting: Boolean = false,
     val lastExportedAt: Long? = null,
     val snackbarMessage: String? = null,
+    val modeChanges: List<ModeChangeUiModel> = emptyList(),
 ) {
     val permissionsReady: Boolean
         get() = foregroundLocationGranted && backgroundLocationGranted
@@ -31,7 +32,13 @@ data class PositionTrackingUiState(
     val precisionDetail: String
         get() = when {
             !trackingEnabled -> "記録は停止しています"
-            trackingMode == TrackingMode.MOVING -> "GPS高精度 / 5秒間隔"
-            else -> "省電力 / 30秒間隔"
+            trackingMode == TrackingMode.MOVING -> "GPS高精度 / 60秒間隔 (FG)"
+            else -> "省電力 / 60秒間隔"
         }
 }
+
+data class ModeChangeUiModel(
+    val timeLabel: String,
+    val modeLabel: String,
+    val reasonLabel: String,
+)

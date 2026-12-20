@@ -7,12 +7,16 @@ import cdglacier.mytool.data.db.LocationRecordEntity
 import cdglacier.mytool.data.repository.JournalLocationRepository
 import cdglacier.mytool.data.repository.LocationPermissionRepository
 import cdglacier.mytool.data.repository.ObsidianRepository
+import cdglacier.mytool.data.repository.TrackingModeChange
+import cdglacier.mytool.data.repository.TrackingModeChangeReason
 import cdglacier.mytool.data.repository.TrackingStateRepository
 import cdglacier.mytool.domain.usecase.AutoExportPositionTrackingIfNeededUseCase
+import cdglacier.mytool.domain.usecase.EnsureActivityRecognitionRegisteredUseCase
 import cdglacier.mytool.domain.usecase.ObserveLocationRecordsByDateUseCase
 import cdglacier.mytool.domain.usecase.ScanJournalLocationsUseCase
 import cdglacier.mytool.domain.usecase.ToggleLocationTrackingUseCase
 import cdglacier.mytool.ui.component.LocationPointUiModel
+import com.google.android.gms.location.DetectedActivity
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,12 +27,16 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 
 @HiltViewModel
 class PositionTrackingViewModel @Inject constructor(
     private val toggleLocationTrackingUseCase: ToggleLocationTrackingUseCase,
+    private val ensureActivityRecognitionRegisteredUseCase: EnsureActivityRecognitionRegisteredUseCase,
     private val observeLocationRecordsByDateUseCase: ObserveLocationRecordsByDateUseCase,
     private val autoExportPositionTrackingIfNeededUseCase: AutoExportPositionTrackingIfNeededUseCase,
     private val scanJournalLocationsUseCase: ScanJournalLocationsUseCase,
@@ -53,6 +61,14 @@ class PositionTrackingViewModel @Inject constructor(
         viewModelScope.launch {
             trackingStateRepository.mode.collect { mode ->
                 _uiState.update { it.copy(trackingMode = mode) }
+            }
+        }
+        viewModelScope.launch {
+            trackingStateRepository.modeChangeHistory.collect { history ->
+                _uiState.update {
+                    it.copy(modeChanges = history.takeLast(MODE_CHANGE_DISPLAY_COUNT).reversed()
+                        .map { change -> change.toUiModel() })
+                }
             }
         }
         viewModelScope.launch {
@@ -91,6 +107,10 @@ class PositionTrackingViewModel @Inject constructor(
     }
 
     fun refreshPermissions() = locationPermissionRepository.refresh()
+
+    fun ensureActivityRecognitionRegistered() {
+        viewModelScope.launch { ensureActivityRecognitionRegisteredUseCase() }
+    }
 
     fun autoExportIfNeeded() {
         val state = _uiState.value
@@ -169,6 +189,36 @@ class PositionTrackingViewModel @Inject constructor(
 
     companion object {
         private const val DATE_CHECK_INTERVAL_MS = 60_000L
+        private const val MODE_CHANGE_DISPLAY_COUNT = 8
+    }
+
+    private fun TrackingModeChange.toUiModel() = ModeChangeUiModel(
+        timeLabel = Instant.ofEpochMilli(timestamp)
+            .atZone(ZoneId.systemDefault())
+            .format(DateTimeFormatter.ofPattern("MM-dd HH:mm:ss")),
+        modeLabel = mode?.name ?: "OFF",
+        reasonLabel = when (reason) {
+            TrackingModeChangeReason.ACTIVITY_RECOGNITION ->
+                "AR(${activityTypeLabel(activityType)})"
+            TrackingModeChangeReason.DISTANCE -> "距離判定"
+            TrackingModeChangeReason.STATIONARY_TIMEOUT -> "静止タイムアウト"
+            TrackingModeChangeReason.MANUAL_START -> "手動開始"
+            TrackingModeChangeReason.MANUAL_STOP -> "手動停止"
+            TrackingModeChangeReason.BOOT -> "再起動"
+            TrackingModeChangeReason.AR_EVENT -> "AR受信(${activityTypeLabel(activityType)})"
+            TrackingModeChangeReason.AR_REGISTERED -> "AR登録OK"
+            TrackingModeChangeReason.AR_REGISTER_FAILED ->
+                "AR登録失敗${detail?.let { "($it)" } ?: ""}"
+        },
+    )
+
+    private fun activityTypeLabel(activityType: Int?): String = when (activityType) {
+        DetectedActivity.IN_VEHICLE -> "IN_VEHICLE"
+        DetectedActivity.ON_BICYCLE -> "ON_BICYCLE"
+        DetectedActivity.RUNNING -> "RUNNING"
+        DetectedActivity.WALKING -> "WALKING"
+        DetectedActivity.STILL -> "STILL"
+        else -> "UNKNOWN"
     }
 
     private fun LocationRecordEntity.toUiModel() = LocationPointUiModel(

@@ -3,6 +3,7 @@ package cdglacier.mytool.tracking
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import cdglacier.mytool.data.repository.TrackingModeChangeReason
 import cdglacier.mytool.data.repository.TrackingStateRepository
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -33,7 +34,7 @@ class BootReceiver : BroadcastReceiver() {
             try {
                 val stateRepo = deps.trackingStateRepository()
                 if (stateRepo.trackingEnabled.first()) {
-                    deps.trackingManager().start(stateRepo.mode.first())
+                    deps.trackingManager().start(stateRepo.mode.first(), TrackingModeChangeReason.BOOT)
                 }
             } finally {
                 pending.finish()
